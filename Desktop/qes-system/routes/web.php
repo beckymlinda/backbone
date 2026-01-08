@@ -39,10 +39,16 @@ Route::middleware('guest')->group(function() {
 });
 
 Route::post('/budget-items/store', [BudgetItemController::class, 'store'])->name('budget-items.store');
-
-Route::get('/work-plan/{activity}', [WorkPlanController::class, 'show'])->name('work-plan.show');
-
+// Work Plan routes
 Route::prefix('work-plan')->group(function () {
+
+    // Analytics route first (specific)
+    Route::get('/analytics', [WorkPlanController::class, 'analytics'])
+        ->name('work-plan.analytics');
+
+    // Dashboard route (all activities)
     Route::get('/', [WorkPlanController::class, 'index'])->name('work-plan.index');
+
+    // Single activity (dynamic) must come last
     Route::get('/{activity}', [WorkPlanController::class, 'show'])->name('work-plan.show');
 });

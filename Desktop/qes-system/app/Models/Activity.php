@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class Activity extends Model
 {
@@ -36,6 +37,12 @@ class Activity extends Model
 public function workPlans()
 {
     return $this->hasMany(WorkPlan::class);
+}
+public function monthlyGroups()
+{
+    return $this->workPlans
+        ->filter(fn($p) => $p->month !== null)
+        ->groupBy('month');
 }
 
 }

@@ -2,13 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Carbon\Carbon;
 
 class WorkPlan extends Model
 {
-    use HasFactory;
-
     protected $fillable = [
         'activity_id',
         'indicator',
@@ -20,38 +18,66 @@ class WorkPlan extends Model
         'comment',
         'budget_allocated',
         'budget_used',
-        'month',         // New: 1-12
-        'quarter',       // New: 1-4
-        'monthly_breakdown', // Optional JSON field to store monthly tracking
+        'month',  // integer 1-12
+        'quarter', // integer 1-4
+        'monthly_breakdown', // JSON
+        'timeline_start',
+        'timeline_end',
     ];
 
-    protected $casts = [
-        'monthly_breakdown' => 'array', // Converts JSON column to PHP array automatically
-    ];
+    /* =========================
+       M&E CALCULATIONS
+    ==========================*/
 
-    // Relationship to Activity
+    public function progressPercent()
+    {
+        return $this->planned > 0 ? round(($this->achieved / $this->planned) * 100, 1) : 0;
+    }
+
+    public function remaining()
+    {
+        return max($this->planned - $this->achieved, 0);
+    }
+
+    public function remainingBudget()
+    {
+        return max($this->budget_allocated - $this->budget_used, 0);
+    }
+
+    public function isOverBudget()
+    {
+        return $this->budget_used > $this->budget_allocated;
+    }
+
+    public function isDelayed()
+    {
+        if (!$this->timeline_end) return false;
+        return Carbon::now()->gt(Carbon::parse($this->timeline_end)) && $this->progressPercent() < 100;
+    }
+
+    public function riskScore()
+    {
+        $score = 0;
+        if ($this->isOverBudget()) $score += 1;
+        if ($this->isDelayed()) $score += 1;
+        if ($this->progressPercent() < 50) $score += 1;
+        return $score;
+    }
+
+    public function riskLevel()
+    {
+        $score = $this->riskScore();
+        if ($score == 0) return 'Low';
+        if ($score == 1) return 'Medium';
+        return 'High';
+    }
+
+    /* =========================
+       RELATIONSHIPS
+    ==========================*/
+
     public function activity()
     {
         return $this->belongsTo(Activity::class);
-    }
-
-    // Remaining planned activities
-    public function remaining()
-    {
-        return $this->planned - $this->achieved;
-    }
-
-    // Progress percentage
-    public function progressPercent()
-    {
-        return $this->planned > 0
-            ? round(($this->achieved / $this->planned) * 100)
-            : 0;
-    }
-
-    // Remaining budget
-    public function remainingBudget()
-    {
-        return $this->budget_allocated - $this->budget_used;
     }
 }

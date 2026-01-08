@@ -97,11 +97,16 @@
                     </ul>
                 </li>
                 --}}
-
+<li class="nav-item">
+    <a class="nav-link" href="{{ route('work-plan.analytics') }}">
+        📊 Work Plan Analytics
+    </a>
+</li>
             </ul>
         </div>
 
     </div>
+   
 </nav>
 
 
